@@ -7,8 +7,8 @@ Enseignante : Jihad ZAHIR.
  
 | Membre | Contribution |
 |---|---|
-| **Asmae AIT BILFAKIH** | Pipeline de données : installation et chargement des données (`load_raw.py`), modèles staging (`stg_customers`, `stg_sellers`, `stg_products`, `stg_geolocation`), seed état → région (IBGE), `int_order_reviews`, table de faits `fact_order_items`, `dim_customer`, `dim_seller`, test métier, documentation dbt (lineage), connexion DuckDB et requêtes SQL des KPI, mise à jour du README |
-| **Asma AZIZI** | Modélisation et restitution : modèles staging (`stg_order_items`, `stg_order_payments`, `stg_order_reviews`, `stg_product_category_translation`), seed jours fériés et événements commerciaux, `int_order_payments`, `dim_date`, `dim_product`, `dim_payment_type`, tests `relationships`, tableau de bord (pages ventes, logistique, satisfaction, vendeurs), document du livrable 2 (KPI et schéma en étoile) |
+| **Asmae AIT BILFAKIH** | Pipeline de données : installation et chargement des données (`load_raw.py`), modèles staging (`stg_customers`, `stg_sellers`, `stg_products`, `stg_geolocation`), seed état → région (IBGE), `int_order_reviews`, table de faits `fact_order_items`, `dim_customer`, `dim_seller`, test métier, documentation dbt (lineage), connexion DuckDB et requêtes SQL des KPI, mise à jour du README, **construction du tableau de bord Power BI** (modèle, mesures DAX, pages ventes, logistique, satisfaction et vendeurs) |
+| **Asma AZIZI** | Modélisation : modèles staging (`stg_order_items`, `stg_order_payments`, `stg_order_reviews`, `stg_product_category_translation`), seed jours fériés et événements commerciaux, `int_order_payments`, `dim_date`, `dim_product`, `dim_payment_type`, tests `relationships`, document du livrable 2 (KPI et schéma en étoile), export aplati des données du tableau de bord (`dashboard_data`), contrôle des chiffres clés sur DuckDB, rédaction du rapport |
 | **Ensemble** | Cadrage et choix de l'outil de restitution, parcours narratif du tableau de bord, support de présentation, soutenance |
  
 ## Problématique
@@ -31,7 +31,8 @@ Comment la direction d'Olist peut-elle piloter ses ventes (catégories, régions
 | Entrepôt de données | DuckDB (fichier local `olist.duckdb`) |
 | Transformation (T) | dbt-core 1.12 avec l'adaptateur dbt-duckdb |
 | Chargement (E et L) | Script Python `load_raw.py` |
-| Restitution | À confirmer : outil du tableau de bord (Power BI, Metabase, Looker Studio...) |
+| Restitution | Power BI Desktop (`powerbi/olist_dashboard.pbix`), alimenté par un export Parquet du schéma en étoile (`export_powerbi.py`) |
+| Rapport | LaTeX (Overleaf) |
 | Versionnement | Git / GitHub |
  
 ## Architecture ELT
@@ -47,8 +48,9 @@ staging       nettoyage et typage          (stg_*)
 intermediate  règles métier                (int_* : paiements et avis consolidés par commande)
 marts         schéma en étoile             (fact_order_items, dim_*)
       │
+      │  export_powerbi.py  (Parquet)
       ▼
-Tableau de bord
+Tableau de bord Power BI (4 pages)
 ```
  
 Lineage dbt (graphe de dépendances généré par `dbt docs`) :
@@ -84,11 +86,15 @@ Le détail (définition, formule, dimensions, intérêt métier) se trouve dans 
 ## Structure du dépôt
  
 ```
-olist_bi/
+olist-bi-dbt/
 ├── .gitignore
 ├── README.md
 ├── load_raw.py            # Chargement des CSV dans DuckDB (schéma raw)
 ├── run_kpis.py            # Exécution des 10 KPI sur olist.duckdb
+├── export_powerbi.py      # Export Parquet des 6 tables du schéma en étoile
+├── powerbi_guide.md       # Modèle, relations et mesures DAX de Power BI
+├── powerbi/               # olist_dashboard.pbix, olist_theme.json
+├── dashboard_data/        # olist_dashboard.csv (export aplati) + README de provenance
 ├── data/                  # CSV Olist (non versionnés, à télécharger)
 ├── docs/                  # lineage.png (capture du graphe dbt docs)
 └── olist_dbt/             # Projet dbt
@@ -114,8 +120,8 @@ olist_bi/
 - Les 9 fichiers CSV Olist téléchargés depuis Kaggle
 ### 2. Récupérer le dépôt et les données
 ```bash
-git clone <URL_DU_DEPOT>
-cd olist_bi
+git clone https://github.com/asmaazizi05/olist-bi-dbt.git
+cd olist-bi-dbt
 mkdir -p data
 # Copier les 9 fichiers .csv dans le dossier data/
 ```
@@ -176,6 +182,25 @@ python run_kpis.py
 ```
 Le script remplace `{{ ref('...') }}` par `main.<table>` et affiche le résultat de chaque KPI. On peut aussi compiler les requêtes avec `dbt compile --profiles-dir .`.
  
+## Tableau de bord Power BI
+
+Le tableau de bord (`powerbi/olist_dashboard.pbix`) comporte quatre pages, chacune avec un titre qui énonce son message :
+
+| Page | Question posée |
+|---|---|
+| Ventes | Ce que vend la place de marché (chiffre d'affaires, commandes, panier, catégories, régions) |
+| Logistique | Livre-t-on à temps ? (taux de retard, délai, états et régions touchés, jours fériés) |
+| Satisfaction | Les clients sont-ils satisfaits ? (note moyenne, avis négatifs, effet du retard) |
+| Vendeurs | Qui porte les ventes ? (concentration, dix premiers vendeurs, qualité de service) |
+
+Pour le reconstruire (Power BI Desktop, Windows uniquement) :
+```bash
+python export_powerbi.py      # depuis la racine, après dbt build : crée powerbi/data/*.parquet (ignoré par Git)
+```
+Puis suivre `powerbi_guide.md` : import des six fichiers Parquet, relations (dont `delivered_date_key` inactive vers `dim_date`), table de dates et mesures DAX. Les valeurs de contrôle (chiffre d'affaires 13 494 400,74 BRL, 98 199 commandes, panier moyen 137,42) sont données dans ce guide.
+
+Le fichier `dashboard_data/olist_dashboard.csv` est un export aplati (faits et dimensions) utilisable par n'importe quel outil de visualisation. Il dérive des données Olist et reste sous licence CC BY-NC-SA 4.0 (voir `dashboard_data/README.md`).
+
 ## Avancement
  
 - [x] Livrable 1 : installation de dbt-core et DuckDB, chargement des CSV bruts, `dbt debug` et `dbt run`
@@ -184,16 +209,17 @@ Le script remplace `{{ ref('...') }}` par `main.<table>` et affiche le résultat
 - [x] Couche intermediate (consolidation des paiements et des avis par commande)
 - [x] Marts : table de faits `fact_order_items` et 5 dimensions
 - [x] Seeds d'enrichissement (régions, jours fériés) avec provenance et licence
-- [x] Tests dbt (unicité, non-nullité, relations, valeurs acceptées, 4 tests métier) et descriptions des colonnes
+- [x] Tests dbt (unicité, non-nullité, relations, valeurs acceptées, 4 tests métier) et descriptions des colonnes : `dbt build` réussit (82 éléments : 17 modèles, 2 seeds, 63 tests)
 - [x] Requêtes SQL des 10 KPI (`analyses/kpi_queries.sql`)
 - [x] Script d'exécution des KPI (`run_kpis.py`) et documentation du seed `ref_state_region`
 - [x] Documentation dbt générée (`dbt docs`) et capture du lineage (`docs/lineage.png`)
-- [ ] Tableau de bord et parcours narratif
+- [x] Tableau de bord Power BI (4 pages) et parcours narratif
+- [x] Rapport de projet (LaTeX)
 - [ ] Support de présentation
 - [ ] Soutenance
 ## Déclaration d'usage de l'IA générative
  
-Des outils d'IA générative (Claude, Anthropic) ont été utilisés comme aide à l'installation, à la conception (KPI, schéma en étoile) et à la rédaction. Chaque élément livré est compris et peut être expliqué par les membres de l'équipe : Asmae AIT BILFAKIH et Asma AZIZI.
+Des outils d'IA générative (Claude, Anthropic) ont été utilisés comme aide à l'installation, à la conception (KPI, schéma en étoile), à l'écriture et à la correction de modèles dbt, de tests et de requêtes SQL, à la construction du tableau de bord (mesures DAX, choix des visuels) et à la rédaction du rapport. Chaque élément livré est compris et peut être expliqué par les membres de l'équipe : Asmae AIT BILFAKIH et Asma AZIZI.
  
 ## Licences et crédits
  
