@@ -1,0 +1,793 @@
+%% =====================================================================
+%%  Rapport de projet BI : Piloter une place de marche e-commerce (Olist)
+%%  Compilateur Overleaf : pdfLaTeX
+%%
+%%  COMMENT INSERER VOS IMAGES
+%%  1. Dans Overleaf, creez un dossier "images" (New Folder) a la racine.
+%%  2. Importez-y vos captures avec EXACTEMENT les noms ci-dessous (.png).
+%%  3. Tant qu'un fichier est absent, un cadre en pointilles reserve la place.
+%%     Des que le fichier existe, l'image remplace le cadre automatiquement.
+%%
+%%  Fichiers attendus dans images/ :
+%%    logo_uca.png            logo de l'universite (page de garde, facultatif)
+%%    architecture_elt.png    schema de l'architecture ELT
+%%    schema_etoile.png       schema en etoile (faits + dimensions)
+%%    lineage.png             graphe de dependances dbt (docs/lineage.png du depot)
+%%    dbt_build.png           capture du resultat de dbt build / dbt test
+%%    kpi_run.png             capture de python run_kpis.py (facultatif)
+%%    pbi_modele.png          vue Modele de Power BI (relations)
+%%    pbi_p1_ventes.png       page 1 du tableau de bord : Ventes
+%%    pbi_p2_logistique.png   page 2 : Logistique
+%%    pbi_p3_satisfaction.png page 3 : Satisfaction
+%%    pbi_p4_vendeurs.png     page 4 : Vendeurs
+%% =====================================================================
+\documentclass[11pt,a4paper]{report}
+
+% ---------- Encodage, langue, polices ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage{microtype}
+
+% ---------- Mise en page ----------
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{float}
+
+% ---------- Tableaux, figures, maths, code ----------
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+% ---------- Reglages ----------
+\setstretch{1.12}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\captionsetup{font=small,labelfont=bf}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+
+\definecolor{accent}{HTML}{1F4E79}
+\titleformat{\chapter}[display]{\normalfont\huge\bfseries\color{accent}}{\chaptertitlename\ \thechapter}{12pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-10pt}{22pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{accent!85!black}}{\thesubsection}{0.8em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Projet BI -- Olist}
+\fancyhead[R]{\small A.\ AZIZI \& A.\ AIT BILFAKIH}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Code ----------
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{accent}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{teal},
+  backgroundcolor=\color{gray!8},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, tabsize=2,
+  extendedchars=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+           {ô}{{\^o}}1 {î}{{\^i}}1 {ù}{{\`u}}1 {û}{{\^u}}1 {ç}{{\c c}}1
+           {É}{{\'E}}1 {À}{{\`A}}1
+}
+
+\DeclareRobustCommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+% ---------- Figure avec emplacement reserve ----------
+% Usage : \figimg[hauteur]{fichier.png}{Legende}{label}{Description de ce qu'il faut inserer}
+\newcommand{\figimg}[5][7cm]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{images/#2}{%
+      \includegraphics[width=\linewidth,height=#1,keepaspectratio]{images/#2}%
+    }{%
+      \begin{tikzpicture}
+        \node[draw=gray,dashed,very thick,minimum width=0.97\linewidth,minimum height=#1,
+              align=center,text=gray!80!black,text width=0.85\linewidth]
+          {\textbf{[ Emplacement de l'image ]}\\[3pt] #5\\[3pt]
+           {\footnotesize Fichier attendu : \texttt{images/\detokenize{#2}}}};
+      \end{tikzpicture}%
+    }
+    \caption{#3}\label{#4}
+  \end{figure}}
+
+\begin{document}
+
+% =====================================================================
+%  PAGE DE GARDE
+% =====================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{0.5cm}
+  \IfFileExists{images/logo_uca.png}{\includegraphics[height=2.6cm]{images/logo_uca.png}}{%
+    \fbox{\parbox[c][2.4cm][c]{5cm}{\centering\footnotesize\color{gray}[ Logo de l'universit\'e ]\\ \texttt{images/logo\_uca.png}}}}\\[1.2cm]
+
+  {\large Universit\'e Cadi Ayyad -- Marrakech\\
+  Facult\'e des Sciences\\[2pt]
+  Master Intelligence Artificielle (2026)}\\[0.6cm]
+  {\large Module : Business Intelligence}
+
+  \vspace{1.6cm}
+  \rule{\linewidth}{1.2pt}\\[0.5cm]
+  {\Huge\bfseries\color{accent} Piloter une place de march\'e e-commerce}\\[0.4cm]
+  {\LARGE Conception et r\'ealisation d'une solution d\'ecisionnelle\\ avec dbt, DuckDB et Power BI}\\[0.4cm]
+  \rule{\linewidth}{1.2pt}\\[0.7cm]
+  {\large Rapport du projet de fin de module\\ Jeu de donn\'ees : Brazilian E-Commerce Public Dataset by Olist}
+
+  \vspace{1.8cm}
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    {\bfseries R\'ealis\'e par}\\[6pt]
+    Asma AZIZI\\[3pt]
+    Asmae AIT BILFAKIH
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    {\bfseries Enseignante}\\[6pt]
+    Pr.\ Jihad ZAHIR
+  \end{minipage}
+
+  \vfill
+  D\'epôt du code : \url{https://github.com/asmaazizi05/olist-bi-dbt}\\[6pt]
+  Novembre 2026
+\end{titlepage}
+
+% =====================================================================
+%  RESUME
+% =====================================================================
+\chapter*{R\'esum\'e}
+\addcontentsline{toc}{chapter}{R\'esum\'e}
+
+Ce rapport pr\'esente la conception et la r\'ealisation d'une solution de Business Intelligence pour une place de march\'e en ligne, \`a partir des donn\'ees publiques de la plateforme br\'esilienne Olist (environ 100\,000 commandes entre 2016 et 2018). La direction souhaite piloter ses ventes, sa logistique et la satisfaction de ses clients.
+
+Nous avons mis en place un processus ELT reproductible : les fichiers CSV bruts sont charg\'es dans DuckDB, puis transform\'es avec \textbf{dbt-core} en trois couches (\textit{staging}, \textit{intermediate}, \textit{marts}) pour alimenter un \textbf{sch\'ema en \'etoile} dont la table de faits est au grain \og un article d'une commande \fg. Le projet comprend 17 mod\`eles, 2 seeds d'enrichissement, des tests de qualit\'e, une documentation et un graphe de d\'ependances. Dix indicateurs (KPI) sont calcul\'es, puis restitu\'es dans un tableau de bord \textbf{Power BI} de quatre pages (ventes, logistique, satisfaction, vendeurs).
+
+Les principaux enseignements sont les suivants : un chiffre d'affaires de $13{,}49$ millions de BRL sur $98\,199$ commandes ; un pic de ventes au Black Friday 2017 ; une forte concentration g\'eographique (la r\'egion Sudeste pèse $65{,}4\,\%$ du chiffre d'affaires) ; et surtout un lien net entre retard de livraison et satisfaction (note moyenne de $4{,}29$ pour les commandes livr\'ees en avance contre $2{,}27$ pour les commandes en retard). Nous formulons des recommandations pour la direction et discutons les limites de la solution.
+
+\medskip
+\noindent\textbf{Mots-cl\'es :} Business Intelligence, ELT, dbt, DuckDB, sch\'ema en \'etoile, Power BI, e-commerce, KPI.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+% =====================================================================
+%  1. INTRODUCTION
+% =====================================================================
+\chapter{Introduction}
+
+\section{Contexte}
+Olist met en relation des vendeurs et des clients sur une place de march\'e en ligne. Comme toute plateforme de ce type, elle g\'en\`ere de grandes quantit\'es de donn\'ees transactionnelles (commandes, paiements, livraisons, avis) qui, \`a l'\'etat brut, ne permettent pas de r\'epondre simplement aux questions de la direction. Notre mission, en tant que consultantes BI, est de livrer une solution compl\`ete : de la mod\'elisation des donn\'ees au tableau de bord, en passant par un processus de transformation fiable et document\'e.
+
+\section{Probl\'ematique}
+\begin{quote}
+\itshape Comment la direction d'Olist peut-elle piloter ses ventes (cat\'egories, r\'egions), sa logistique (d\'elais, retards) et la satisfaction de ses clients (notes), et identifier les vendeurs et les zones \`a am\'eliorer ?
+\end{quote}
+
+Cette probl\'ematique se d\'ecline en questions m\'etier auxquelles le tableau de bord doit r\'epondre :
+\begin{itemize}[nosep]
+  \item Quelles cat\'egories de produits et quelles r\'egions g\'en\`erent le plus de chiffre d'affaires, et comment \'evoluent-elles ?
+  \item Comment varie le panier moyen selon le mode de paiement et le nombre d'\'ech\'eances ?
+  \item Les retards de livraison d\'egradent-ils la note des avis clients ?
+  \item Quels vendeurs concentrent les ventes, et lesquels posent probl\`eme ?
+  \item Quelle part des clients revient acheter ?
+  \item Observe-t-on une saisonnalit\'e (Black Friday, f\^etes de fin d'ann\'ee) ?
+\end{itemize}
+
+\section{Public cible}
+Le tableau de bord s'adresse \`a trois profils : la \textbf{direction g\'en\'erale} (vue d'ensemble des ventes et de la satisfaction), le \textbf{responsable logistique} (d\'elais et retards par zone) et le \textbf{responsable des vendeurs} (suivi de la performance et de la qualit\'e de service des vendeurs).
+
+\section{D\'emarche et organisation du rapport}
+Nous avons suivi la d\'emarche suivante : exploration et nettoyage des donn\'ees, d\'efinition de la probl\'ematique et des KPI, conception du mod\`ele dimensionnel, mise en place du processus ELT avec dbt, construction du tableau de bord, puis formulation d'enseignements. Le rapport suit cet ordre : le chapitre~2 d\'ecrit les sources, le chapitre~3 le nettoyage, le chapitre~4 les KPI, le chapitre~5 le mod\`ele en \'etoile, le chapitre~6 le processus ELT, le chapitre~7 le tableau de bord, le chapitre~8 les r\'esultats et recommandations, et le chapitre~9 les limites et perspectives.
+
+% =====================================================================
+%  2. DONNEES
+% =====================================================================
+\chapter{Donn\'ees et sources}
+
+\section{Jeu de donn\'ees principal}
+Le projet repose sur le jeu de donn\'ees Kaggle \textit{Brazilian E-Commerce Public Dataset by Olist}\footnote{\url{https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce}}. Il contient les commandes pass\'ees sur la place de march\'e entre septembre 2016 et septembre 2018, r\'eparties en neuf fichiers CSV (tableau~\ref{tab:sources}).
+
+\begin{table}[H]
+\centering
+\caption{Fichiers sources Olist et volum\'etrie apr\`es chargement (sch\'ema \code{raw})}\label{tab:sources}
+\small
+\begin{tabularx}{\textwidth}{@{}l Y r@{}}
+\toprule
+\textbf{Table brute} & \textbf{Contenu} & \textbf{Lignes} \\
+\midrule
+\code{raw.orders} & Commandes, statut, dates cl\'es (achat, livraison, date estim\'ee) & 99\,441 \\
+\code{raw.order_items} & Lignes de commande : produit, vendeur, prix, frais de port & 112\,650 \\
+\code{raw.order_payments} & Paiements : mode, nombre d'\'ech\'eances, montant & 103\,886 \\
+\code{raw.order_reviews} & Avis clients : note, commentaire, dates & 99\,224 \\
+\code{raw.customers} & Clients : identifiants, ville, \'etat, code postal & 99\,441 \\
+\code{raw.sellers} & Vendeurs : ville, \'etat, code postal & 3\,095 \\
+\code{raw.products} & Produits : cat\'egorie, dimensions, poids & 32\,951 \\
+\code{raw.geolocation} & Coordonn\'ees g\'eographiques par code postal & 1\,000\,163 \\
+\code{raw.product_category_name_translation} & Traduction des cat\'egories (portugais $\rightarrow$ anglais) & 71 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Enrichissements externes}
+Deux petits fichiers de r\'ef\'erence ont \'et\'e ajout\'es sous forme de \textit{seeds} dbt (fichiers stables, versionn\'es avec le projet). Leur provenance est document\'ee dans le d\'ep\^ot, dans des fichiers \code{README_*.md} associ\'es.
+
+\begin{table}[H]
+\centering
+\caption{Seeds d'enrichissement}\label{tab:seeds}
+\small
+\begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+\toprule
+\textbf{Seed} & \textbf{Contenu et apport} & \textbf{Source, licence, r\'ecup\'eration}\\
+\midrule
+\code{ref_state_region} & 27 \'etats br\'esiliens $\rightarrow$ 5 grandes r\'egions (hi\'erarchie g\'eographique de \code{dim_customer} et \code{dim_seller}) &
+IBGE, \textit{Divis\~oes regionais do Brasil}. Aucune licence de r\'eutilisation explicite identifi\'ee : usage acad\'emique non commercial, source cit\'ee. R\'ecup\'er\'e le 17/11/2026.\\
+\code{ref_holidays_events} & Jours f\'eri\'es f\'ed\'eraux et \'ev\'enements commerciaux 2016--2018 (Black Friday, Cyber Monday, f\^ete des m\`eres, etc.), utilis\'es dans \code{dim_date} pour l'analyse de la saisonnalit\'e &
+Calendrier officiel des jours f\'eri\'es f\'ed\'eraux (lois 662/1949 et 10.607/2002), dates compil\'ees manuellement par l'\'equipe. R\'ecup\'er\'e le 18/11/2026.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Licence et anonymisation}
+Le jeu de donn\'ees Olist est publi\'e sous licence \textbf{CC BY-NC-SA 4.0} : usage non commercial, attribution, partage dans les m\^emes conditions. Notre projet est strictement p\'edagogique. Les donn\'ees sont anonymis\'ees par Olist : aucune tentative de r\'e-identification des clients ou des vendeurs n'a \'et\'e faite, et les identifiants conserv\'es dans le tableau de bord sont les identifiants anonymis\'es d'origine.
+
+% =====================================================================
+%  3. NETTOYAGE
+% =====================================================================
+\chapter{Exploration et nettoyage des donn\'ees}
+
+L'exploration des fichiers bruts a r\'ev\'el\'e plusieurs particularit\'es qu'il faut traiter avant toute analyse. Chaque r\`egle est impl\'ement\'ee dans un mod\`ele dbt pr\'ecis, ce qui rend la transformation tra\c{c}able et explicable.
+
+\begin{table}[H]
+\centering
+\caption{Probl\`emes de qualit\'e identifi\'es et traitements appliqu\'es}\label{tab:nettoyage}
+\small
+\begin{tabularx}{\textwidth}{@{}Y Y l@{}}
+\toprule
+\textbf{Probl\`eme} & \textbf{Traitement retenu} & \textbf{Mod\`ele}\\
+\midrule
+Commandes annul\'ees ou indisponibles & Exclues de la table de faits (pas de vente r\'eelle) & \code{fact_order_items}\\
+Dates de livraison manquantes (commandes non livr\'ees) & Valeur \code{NULL} conserv\'ee ; \code{delivery_days}, \code{delay_days} et \code{is_late} ne sont calcul\'es que pour les commandes livr\'ees & \code{fact_order_items}\\
+Doublons de g\'eolocalisation (plus d'un million de lignes pour quelques milliers de codes postaux) & Une ligne par pr\'efixe de code postal : moyenne des coordonn\'ees, ville et \'etat les plus fr\'equents & \code{stg_geolocation}\\
+Avis multiples pour une m\^eme commande & Conservation de l'avis le plus r\'ecent (date de cr\'eation, puis de r\'eponse, puis identifiant) & \code{int_order_reviews}\\
+Paiements multiples pour une m\^eme commande & Somme des montants, nombre maximal d'\'ech\'eances, mode de paiement principal (celui du plus grand montant) & \code{int_order_payments}\\
+Nombre d'\'ech\'eances \'egal \`a 0 (valeur invalide) & Ramen\'e \`a 1 & \code{int_order_payments}\\
+Cat\'egories de produits manquantes ou non traduites & Cat\'egorie manquante $\rightarrow$ \og unknown \fg{} ; cat\'egorie sans traduction $\rightarrow$ nom portugais conserv\'e & \code{dim_product}\\
+Colonnes sources mal orthographi\'ees (\og lenght \fg) & Renomm\'ees (\og length \fg) & \code{stg_products}\\
+Textes h\'et\'erog\`enes (casse, espaces) & Mise en minuscules ou majuscules et suppression des espaces & \code{stg_customers}, \code{stg_sellers}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Couverture temporelle.} Les achats s'\'etendent du 4 septembre 2016 au 3 septembre 2018. Les donn\'ees de 2016 sont tr\`es partielles (quasi nulles en septembre et d\'ecembre) et le mois de septembre 2018 est tronqu\'e : ces mois ne doivent pas \^etre interpr\'et\'es comme un effondrement de l'activit\'e. Les analyses temporelles du tableau de bord portent donc surtout sur 2017 et sur les huit premiers mois de 2018.
+
+% =====================================================================
+%  4. KPI
+% =====================================================================
+\chapter{Indicateurs cl\'es (KPI)}
+
+Dix KPI ont \'et\'e retenus, coh\'erents avec la probl\'ematique. Les indicateurs de niveau commande (note, retard) sont calcul\'es \textbf{par commande distincte} et non par ligne, afin de ne pas surpond\'erer les commandes de plusieurs articles. Le chiffre d'affaires est calcul\'e \textbf{hors frais de port}.
+
+\begin{table}[H]
+\centering
+\caption{Liste des KPI : d\'efinition, formule, dimensions et int\'er\^et m\'etier}\label{tab:kpi}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}p{2.1cm} Y >{\raggedright\arraybackslash}p{2.3cm} Y@{}}
+\toprule
+\textbf{N\textdegree} & \textbf{KPI} & \textbf{D\'efinition et formule} & \textbf{Dimensions} & \textbf{Int\'er\^et m\'etier}\\
+\midrule
+1 & Chiffre d'affaires & Somme des prix des articles, hors frais de port : $\sum \text{price}$ & Date, cat\'egorie, r\'egion, vendeur, mode de paiement & Mesurer l'activit\'e et d\'etecter les segments porteurs\\
+2 & Nombre de commandes & Nombre de commandes distinctes (comptage distinct de l'identifiant de commande) & Date, r\'egion, cat\'egorie & Suivre le volume d'activit\'e\\
+3 & Panier moyen & $\dfrac{\text{Chiffre d'affaires}}{\text{Nombre de commandes}}$ & Cat\'egorie, mode de paiement, r\'egion & Mesurer la valeur d'une commande\\
+4 & Panier moyen par nombre d'\'ech\'eances & Panier moyen ventil\'e par nombre d'\'ech\'eances de paiement & \'Ech\'eances (tranches), mode de paiement & \'Evaluer l'effet du paiement en plusieurs fois\\
+5 & D\'elai moyen de livraison & Moyenne de (date de livraison $-$ date d'achat), en jours, sur les commandes livr\'ees & R\'egion, vendeur, date & Suivre la performance logistique\\
+6 & Taux de retard & $\dfrac{\text{commandes livr\'ees apr\`es la date estim\'ee}}{\text{commandes livr\'ees}}$ & R\'egion, vendeur, date, jour f\'eri\'e & Rep\'erer les zones et p\'eriodes \`a risque\\
+7 & Note moyenne & Moyenne du score d'avis (1 \`a 5), par commande & Cat\'egorie, vendeur, retard, r\'egion & Mesurer la satisfaction\\
+8 & Part d'avis n\'egatifs & $\dfrac{\text{commandes not\'ees} \leq 2}{\text{commandes not\'ees}}$ & Cat\'egorie, vendeur, retard & Identifier les sources d'insatisfaction\\
+9 & Taux de clients r\'ecurrents & $\dfrac{\text{clients avec plus d'une commande}}{\text{clients}}$ (sur l'identifiant unique du client) & R\'egion, date & \'Evaluer la fid\'elisation\\
+10 & Concentration des ventes par vendeur & $\dfrac{\text{CA des 10 premiers vendeurs}}{\text{CA total}}$ & Vendeur, r\'egion & Mesurer la d\'ependance \`a quelques vendeurs\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ces dix indicateurs sont impl\'ement\'es de deux mani\`eres compl\'ementaires : en SQL (fichier \code{analyses/kpi_queries.sql}, ex\'ecutable avec le script \code{run_kpis.py}) et en DAX dans Power BI (annexe~\ref{app:dax}). Les valeurs obtenues par les deux m\'ethodes sont identiques, ce qui constitue un contr\^ole de coh\'erence (section~\ref{sec:resultats-kpi}).
+
+\figimg[9cm]{kpi_run_1.png}{R\'esultat de l'ex\'ecution des requ\^etes KPI sur DuckDB (partie 1/2 : KPI 1 \`a 5)}{fig:kpirun1}{Capture du terminal, partie 1 : KPI 1 \`a 5.}
+\figimg[6.5cm]{kpi_run_2.png}{R\'esultat de l'ex\'ecution des requ\^etes KPI sur DuckDB (partie 2/2 : KPI 6 \`a 10)}{fig:kpirun2}{Capture du terminal, partie 2 : KPI 6 \`a 10.}
+
+% =====================================================================
+%  5. MODELE EN ETOILE
+% =====================================================================
+\chapter{Mod\`ele dimensionnel en \'etoile}
+
+\section{Granularit\'e de la table de faits}
+La table de faits \code{fact_order_items} est au grain \textbf{un article d'une commande}, identifi\'e par le couple (\code{order_id}, \code{order_item_id}). Ce grain a \'et\'e choisi car c'est le plus fin disponible et le seul sur lequel le prix, les frais de port, le produit et le vendeur sont \'etablis ; il permet ainsi d'analyser le chiffre d'affaires par cat\'egorie de produit et par vendeur sans approximation. L'unicit\'e du grain est v\'erifi\'ee par un test dbt.
+
+Les informations qui ne sont connues qu'\`a la maille de la commande (note de l'avis, nombre d'\'ech\'eances) sont r\'ep\'et\'ees sur chaque article. Elles ne doivent donc \textbf{jamais \^etre additionn\'ees} : les KPI correspondants sont agr\'eg\'es par commande distincte.
+
+\figimg[8.5cm]{schema_etoile.png}{Sch\'ema en \'etoile : table de faits \code{fact_order_items} et ses cinq dimensions}{fig:etoile}{Diagramme du sch\'ema en \'etoile : \code{fact_order_items} au centre, entour\'ee de \code{dim_date}, \code{dim_customer}, \code{dim_seller}, \code{dim_product} et \code{dim_payment_type}, avec les cl\'es.}
+
+\section{Table de faits}
+\begin{table}[H]
+\centering
+\caption{Colonnes de la table de faits \code{fact_order_items}}\label{tab:fait}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{2.7cm} Y@{}}
+\toprule
+\textbf{Colonne} & \textbf{R\^ole} & \textbf{Description}\\
+\midrule
+\code{order_id}, \code{order_item_id} & Cl\'e du grain & Identifient un article d'une commande\\
+\code{customer_id} & Cl\'e \'etrang\`ere & Vers \code{dim_customer}\\
+\code{seller_id} & Cl\'e \'etrang\`ere & Vers \code{dim_seller}\\
+\code{product_id} & Cl\'e \'etrang\`ere & Vers \code{dim_product}\\
+\code{purchase_date_key} & Cl\'e \'etrang\`ere & Date d'achat, vers \code{dim_date}\\
+\code{delivered_date_key} & Cl\'e \'etrang\`ere & Date de livraison, vers \code{dim_date} (relation inactive dans Power BI)\\
+\code{payment_type} & Cl\'e \'etrang\`ere & Mode de paiement principal, vers \code{dim_payment_type}\\
+\code{price}, \code{freight_value}, \code{item_total} & Mesures & Prix, frais de port, somme des deux (BRL)\\
+\code{delivery_days} & Mesure & Jours entre l'achat et la livraison\\
+\code{delay_days}, \code{is_late} & Mesures & Jours de retard par rapport \`a la date estim\'ee (positif = retard) ; indicateur de retard\\
+\code{review_score} & Mesure (niveau commande) & Note de 1 \`a 5\\
+\code{payment_installments} & Mesure (niveau commande) & Nombre d'\'ech\'eances\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Dimensions, cl\'es et hi\'erarchies}
+\begin{table}[H]
+\centering
+\caption{Dimensions du sch\'ema en \'etoile}\label{tab:dims}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{2.8cm} Y@{}}
+\toprule
+\textbf{Dimension} & \textbf{Cl\'e primaire} & \textbf{Hi\'erarchie et attributs principaux}\\
+\midrule
+\code{dim_date} & \code{date_key} & jour $\rightarrow$ mois $\rightarrow$ trimestre $\rightarrow$ ann\'ee ; jour de la semaine, week-end, jour f\'eri\'e ou \'ev\'enement commercial\\
+\code{dim_customer} & \code{customer_id} & ville $\rightarrow$ \'etat $\rightarrow$ r\'egion ; identifiant unique du client (\code{customer_unique_id}), latitude et longitude\\
+\code{dim_seller} & \code{seller_id} & ville $\rightarrow$ \'etat $\rightarrow$ r\'egion ; latitude et longitude\\
+\code{dim_product} & \code{product_id} & produit $\rightarrow$ cat\'egorie (anglais et portugais) ; poids et dimensions\\
+\code{dim_payment_type} & \code{payment_type} & mode de paiement (carte de cr\'edit, carte de d\'ebit, boleto, voucher, non d\'efini)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Choix de mod\'elisation justifi\'es}
+\begin{itemize}
+  \item \textbf{Deux identifiants clients.} Dans Olist, \code{customer_id} est propre \`a chaque commande, tandis que \code{customer_unique_id} identifie la personne. La cl\'e de la dimension est \code{customer_id} (relation un-\`a-plusieurs avec la table de faits), et \code{customer_unique_id} sert \`a mesurer les clients r\'ecurrents.
+  \item \textbf{Dimension de dates jou\'ee deux fois.} La date d'achat (relation active) et la date de livraison (relation inactive, activ\'ee \`a la demande en DAX) pointent vers la m\^eme \code{dim_date}.
+  \item \textbf{Mode de paiement principal.} Une commande pouvant combiner plusieurs modes de paiement, nous retenons celui du plus grand montant afin de conserver une seule cl\'e vers \code{dim_payment_type}, sans multiplier les lignes de la table de faits.
+  \item \textbf{Absence de redondance.} Les attributs descriptifs (ville, cat\'egorie, etc.) vivent uniquement dans les dimensions ; la table de faits ne porte que des cl\'es et des mesures.
+\end{itemize}
+
+% =====================================================================
+%  6. ELT DBT
+% =====================================================================
+\chapter{Processus ELT avec dbt}
+
+\section{Architecture et outils}
+\begin{table}[H]
+\centering
+\caption{Pile technique}\label{tab:stack}
+\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+\textbf{R\^ole} & \textbf{Outil}\\
+\midrule
+Extraction et chargement (E, L) & Script Python \code{load_raw.py} (lecture des CSV, cr\'eation des tables du sch\'ema \code{raw})\\
+Entrep\^ot de donn\'ees & DuckDB (fichier local \code{olist.duckdb})\\
+Transformation (T) & dbt-core 1.12 avec l'adaptateur dbt-duckdb\\
+Restitution & Power BI (export Parquet des tables du sch\'ema en \'etoile)\\
+Versionnement & Git et GitHub\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+DuckDB a \'et\'e choisi car il s'installe sans serveur, lit directement les fichiers CSV et reste tr\`es rapide sur un million de lignes, ce qui rend le projet facilement reproductible sur n'importe quel poste.
+
+\figimg[7cm]{architecture_elt.png}{Architecture ELT du projet}{fig:archi}{Sch\'ema : CSV Olist $\rightarrow$ chargement (\code{load_raw.py}) $\rightarrow$ DuckDB (\code{raw}) $\rightarrow$ dbt (staging, intermediate, marts) $\rightarrow$ export Parquet $\rightarrow$ Power BI.}
+
+\section{Organisation en couches}
+Le projet dbt compte 17 mod\`eles, 2 seeds, 9 sources et 1 analyse, organis\'es en trois couches :
+\begingroup\raggedright
+\begin{description}[leftmargin=1.2cm,style=nextline]
+  \item[Staging (9 mod\`eles, vues)] nettoyage et typage, un mod\`ele par table source : \code{stg_orders}, \code{stg_order_items}, \code{stg_order_payments}, \code{stg_order_reviews}, \code{stg_customers}, \code{stg_sellers}, \code{stg_products}, \code{stg_geolocation}, \code{stg_product_category_translation}.
+  \item[Intermediate (2 mod\`eles, vues)] r\`egles m\'etier : \code{int_order_payments} (une ligne par commande, paiements consolid\'es) et \code{int_order_reviews} (une ligne par commande, avis le plus r\'ecent).
+  \item[Marts (6 mod\`eles, tables)] le sch\'ema en \'etoile : \code{fact_order_items}, \code{dim_date}, \code{dim_customer}, \code{dim_seller}, \code{dim_product}, \code{dim_payment_type}.
+\end{description}\endgroup
+
+{\raggedright Les sources sont d\'eclar\'ees dans \code{_sources.yml}. Les seeds (\code{ref_state_region}, \code{ref_holidays_events}) sont charg\'es par \code{dbt seed} avant la construction des dimensions qui en d\'ependent ; la commande \code{dbt build} respecte automatiquement cet ordre.\par}
+
+\section{Tests de qualit\'e}
+La derni\`ere ex\'ecution de \code{dbt build} affiche \textbf{82 \'el\'ements r\'eussis, sans erreur ni avertissement} : 17 mod\`eles, 2 seeds et \textbf{63 tests}. Ces tests se r\'epartissent en :
+\begin{itemize}[nosep]
+  \item tests d'\textbf{unicit\'e et de non-nullit\'e} sur les cl\'es de toutes les tables (staging, intermediate, dimensions) ;
+  \item tests de \textbf{relations} entre la table de faits et chacune des cinq dimensions (\code{relationships}) ;
+  \item tests de \textbf{valeurs accept\'ees} (statuts de commande, modes de paiement, notes de 1 \`a 5, types d'\'ev\'enements) ;
+  \item quatre \textbf{tests m\'etier} en SQL : le grain de \code{stg_order_items} et celui de \code{fact_order_items} sont uniques ; aucun prix, frais de port ni paiement n'est n\'egatif ; une date de livraison n'est jamais ant\'erieure \`a la date d'achat (ce dernier test est en s\'ev\'erit\'e \og warning \fg{} pour signaler une anomalie de la source sans bloquer le pipeline).
+\end{itemize}
+
+\figimg[2cm]{dbt_build.png}{R\'esultat de \code{dbt build} : mod\`eles construits et tests r\'eussis}{fig:dbtbuild}{Capture du terminal avec le r\'esum\'e \og Done. PASS=\ldots{} WARN=0 ERROR=0 \fg{}.}
+
+\section{Documentation et graphe de d\'ependances}
+Chaque mod\`ele et chaque colonne cl\'e est d\'ecrit dans des fichiers YAML. La commande \code{dbt docs generate} produit un site de documentation qui contient le graphe de d\'ependances (\textit{lineage}) pr\'esent\'e en figure~\ref{fig:lineage} : on y suit le chemin des tables sources jusqu'aux tables de faits et de dimensions, ainsi que les tests associ\'es.
+
+\figimg[9cm]{lineage.png}{Graphe de d\'ependances (lineage) g\'en\'er\'e par \code{dbt docs}}{fig:lineage}{Capture du graphe : \code{docs/lineage.png} du d\'ep\^ot GitHub.}
+
+\section{Reproductibilit\'e}
+Le d\'ep\^ot GitHub contient un \code{README.md} qui d\'ecrit les \'etapes pour reproduire l'ensemble du projet (annexe~\ref{app:repro}) : cr\'eation d'un environnement Python, installation de dbt, chargement des CSV, \code{dbt debug}, \code{dbt build}, g\'en\'eration de la documentation et calcul des KPI. Les fichiers de donn\'ees ne sont pas versionn\'es, conform\'ement \`a la licence et pour \'eviter d'alourdir le d\'ep\^ot ; ils doivent \^etre t\'el\'echarg\'es depuis Kaggle.
+
+\section{Difficult\'es rencontr\'ees}
+\begin{itemize}
+  \item \textbf{Ordre d'ex\'ecution des seeds.} Les dimensions \code{dim_customer}, \code{dim_seller} et \code{dim_date} d\'ependent des seeds : lancer \code{dbt run} avant \code{dbt seed} provoque une erreur. La commande \code{dbt build} r\'esout le probl\`eme.
+  \item \textbf{Qualit\'e et cas particuliers.} Les avis et paiements multiples, les catégories non traduites et les doublons de g\'eolocalisation ont n\'ecessit\'e des r\`egles m\'etier explicites (chapitre~3).
+  \item \textbf{Mesures de niveau commande.} Comme la table de faits est au niveau article, la note et les \'ech\'eances sont r\'ep\'et\'ees ; nous avons d\^u agr\'eger les KPI correspondants par commande distincte pour \'eviter des moyennes biais\'ees.
+  \item \textbf{Types num\'eriques dans l'outil de restitution.} Lors de nos premiers essais d'import d'un fichier CSV, les montants d\'ecimaux (par exemple \og 29.90 \fg) \'etaient lus comme du texte en raison des param\`etres r\'egionaux fran\c{c}ais. L'export en format Parquet, qui conserve les types, \'evite ce probl\`eme.
+  \item \textbf{Dossiers synchronis\'es.} Placer le projet dans un dossier synchronis\'e avec un service cloud peut \og d\'echarger \fg{} les fichiers volumineux ; le projet doit rester dans un dossier local.
+\end{itemize}
+
+% =====================================================================
+%  7. TABLEAU DE BORD
+% =====================================================================
+\chapter{Tableau de bord Power BI}
+
+\section{Mod\`ele de donn\'ees et mesures}
+Les six tables du sch\'ema en \'etoile sont export\'ees en Parquet (script \code{export_powerbi.py}) puis import\'ees dans Power BI Desktop. Les relations vont des dimensions vers la table de faits (filtre unidirectionnel). \code{dim_date} est marqu\'ee comme table de dates ; la relation sur la date de livraison est inactive et activ\'ee en DAX lorsque n\'ecessaire. Les dix KPI sont d\'efinis comme \textbf{mesures DAX} (annexe~\ref{app:dax}).
+
+\figimg[7cm]{pbi_modele.png}{Mod\`ele de donn\'ees dans Power BI : relations entre la table de faits et les dimensions}{fig:pbimodele}{Capture de la vue \og Mod\`ele \fg{} de Power BI.}
+
+\section{Parcours narratif}
+Le tableau de bord se compose de quatre pages qui racontent une histoire : \textit{o\`u gagne-t-on de l'argent, comment livre-t-on, les clients sont-ils satisfaits, et qui sont les vendeurs \`a surveiller ?} Chaque page porte un titre qui \'enonce son message cl\'e. Des segments communs (ann\'ee, r\'egion, cat\'egorie) permettent de filtrer l'ensemble des pages.
+
+\subsection{Page 1 -- Ventes}
+\textbf{Titre de la page :} \og Ce que vend la place de march\'e \fg. \textbf{Message cl\'e :} \textit{le chiffre d'affaires a fortement progress\'e en 2017, culmine en novembre 2017 (Black Friday), puis se stabilise entre $0{,}84$ et $0{,}99$ million de BRL par mois en 2018.} La page affiche trois cartes (chiffre d'affaires $13{,}49$~M, $98\,199$ commandes, panier moyen $137{,}42$ BRL), le chiffre d'affaires par mois (barres verticales de janvier 2017 \`a ao\^ut 2018), les dix premi\`eres cat\'egories (barres horizontales tri\'ees) et le chiffre d'affaires par r\'egion. Un segment \og r\'egion \fg{} et des boutons d'ann\'ee filtrent la page.
+
+\figimg[8.5cm]{pbi_p1_ventes.png}{Tableau de bord, page 1 : Ventes}{fig:p1}{Capture de la page \og Ventes \fg{} de Power BI.}
+
+\subsection{Page 2 -- Logistique}
+\textbf{Titre de la page :} \og Livre-t-on \`a temps ? \fg. \textbf{Message cl\'e :} \textit{les retards se concentrent dans le Nord-Est et lors des pics de commandes.} La page affiche quatre cartes (taux de retard $6{,}77\,\%$, $6\,534$ commandes en retard, $96\,470$ commandes livr\'ees, d\'elai moyen $12{,}41$ jours), le taux de retard par mois (courbe, avec deux pics : $12{,}4\,\%$ en novembre 2017 et $19{,}0\,\%$ en mars 2018), les \'etats les plus touch\'es (Alagoas, Maranh\~ao, Sergipe, Piau\'i, Cear\'a), la comparaison entre jours f\'eri\'es ou \'ev\'enements et jours normaux, et le d\'elai moyen par r\'egion (le Norte et le Nordeste sont les plus lents).
+
+\figimg[8.5cm]{pbi_p2_logistique.png}{Tableau de bord, page 2 : Logistique}{fig:p2}{Capture de la page \og Logistique \fg{} de Power BI.}
+
+\subsection{Page 3 -- Satisfaction}
+\textbf{Titre de la page :} \og Les clients sont-ils satisfaits ? \fg. \textbf{Message cl\'e :} \textit{les notes chutent l\`a o\`u les retards explosent.} La page affiche la note moyenne ($4{,}12$), la part d'avis n\'egatifs ($13{,}87\,\%$, soit $13\,520$ avis sur $97\,467$ commandes not\'ees), la note moyenne par mois (creux \`a $3{,}95$ en novembre 2017 et $3{,}76$ en mars 2018, aux m\^emes dates que les pics de retard), la note par r\'egion (de $3{,}91$ pour le Nordeste \`a $4{,}16$ pour le Sul ; l'axe est volontairement tronqu\'e \`a $3{,}5$ pour rendre ces \'ecarts lisibles, ce qui les accentue visuellement), les cat\'egories ayant le plus d'avis n\'egatifs (v\^etements masculins, mobilier de bureau, audio, outils de construction) et la note selon que la commande est en retard ou non ($4{,}29$ contre $2{,}27$).
+
+\figimg[8.5cm]{pbi_p3_satisfaction.png}{Tableau de bord, page 3 : Satisfaction}{fig:p3}{Capture de la page \og Satisfaction \fg{} de Power BI.}
+
+\subsection{Page 4 -- Vendeurs}
+\textbf{Titre de la page :} \og Qui porte les ventes ? \fg. \textbf{Message cl\'e :} \textit{les ventes sont peu concentr\'ees (les dix premiers vendeurs font $13{,}20\,\%$ du chiffre d'affaires), mais plusieurs gros vendeurs retardent plus que la moyenne.} La page affiche l'indicateur de concentration, le d\'etail des dix premiers vendeurs (chiffre d'affaires cumul\'e $1\,781\,770$ BRL, note moyenne $4{,}04$, taux de retard $7{,}76\,\%$) et l'origine des ventes par \'etat du vendeur, o\`u S\~ao Paulo domine. Le segment \og r\'egion \fg{} ne s'applique pas \`a cette page.
+
+\figimg[8.5cm]{pbi_p4_vendeurs.png}{Tableau de bord, page 4 : Vendeurs}{fig:p4}{Capture de la page \og Vendeurs \fg{} de Power BI.}
+
+\section{Choix de visualisation}
+Le type de graphique correspond \`a la nature de la donn\'ee : barres verticales pour le chiffre d'affaires mensuel, courbes pour l'\'evolution d'un taux ou d'une note dans le temps, barres horizontales tri\'ees pour comparer des cat\'egories, des r\'egions ou des \'etats, cartes pour les valeurs cl\'es et tableau pour le d\'etail des vendeurs. Nous avons \'evit\'e les graphiques en secteurs \`a nombreuses parts et les effets en trois dimensions.
+
+% =====================================================================
+%  8. RESULTATS
+% =====================================================================
+\chapter{R\'esultats et recommandations}
+
+\section{Valeurs des KPI}\label{sec:resultats-kpi}
+\begin{table}[H]
+\centering
+\caption{Valeurs globales des KPI (commandes hors annul\'ees et indisponibles)}\label{tab:kpival}
+\small
+\begin{tabularx}{\textwidth}{@{}l r Y@{}}
+\toprule
+\textbf{KPI} & \textbf{Valeur} & \textbf{Commentaire}\\
+\midrule
+Chiffre d'affaires & $13\,494\,401$ BRL & Hors frais de port\\
+Nombre de commandes & $98\,199$ & \\
+Panier moyen & $137{,}42$ BRL & \\
+D\'elai moyen de livraison & $12{,}4$ jours & Commandes livr\'ees\\
+Taux de retard & $6{,}77\,\%$ & Commandes livr\'ees apr\`es la date estim\'ee\\
+Note moyenne & $4{,}12$ / 5 & Par commande\\
+Part d'avis n\'egatifs & $13{,}87\,\%$ & Notes $\leq 2$\\
+Taux de clients r\'ecurrents & $3{,}04\,\%$ & Sur 94\,983 clients uniques\\
+Concentration (top 10 vendeurs) & $13{,}20\,\%$ & Sur plus de 3\,000 vendeurs actifs\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ventes : cat\'egories, r\'egions et saisonnalit\'e}
+\textbf{Cat\'egories.} Les dix premi\`eres cat\'egories r\'ealisent $62{,}4\,\%$ du chiffre d'affaires. Les trois premi\`eres sont \textit{health\_beauty}, \textit{watches\_gifts} et \textit{bed\_bath\_table} (tableau~\ref{tab:cat}).
+
+\begin{table}[H]
+\centering
+\caption{Top 10 des cat\'egories par chiffre d'affaires}\label{tab:cat}
+\small
+\begin{tabular}{@{}r l r@{}}
+\toprule
+\textbf{Rang} & \textbf{Cat\'egorie} & \textbf{CA (BRL)}\\
+\midrule
+1 & health\_beauty & 1\,255\,695\\
+2 & watches\_gifts & 1\,198\,185\\
+3 & bed\_bath\_table & 1\,035\,964\\
+4 & sports\_leisure & 979\,741\\
+5 & computers\_accessories & 904\,322\\
+6 & furniture\_decor & 727\,465\\
+7 & housewares & 626\,826\\
+8 & cool\_stuff & 620\,770\\
+9 & auto & 586\,586\\
+10 & garden\_tools & 481\,010\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{R\'egions.} Les ventes sont tr\`es concentr\'ees g\'eographiquement : la r\'egion Sudeste r\'ealise $65{,}4\,\%$ du chiffre d'affaires, et l'\'etat de S\~ao Paulo \`a lui seul $38{,}3\,\%$.
+
+\textbf{Saisonnalit\'e.} Le chiffre d'affaires mensuel passe d'environ $0{,}12$ million de BRL en janvier 2017 \`a $1{,}00$ million en novembre 2017, mois du Black Friday (+52\,\% par rapport \`a octobre). Le 24 novembre 2017 (Black Friday), les ventes atteignent $152\,654$ BRL en une seule journ\'ee, soit environ neuf fois la moyenne journali\`ere de 2017 ; c'est la meilleure journ\'ee de l'ann\'ee. Apr\`es un recul en d\'ecembre ($0{,}74$ million), l'activit\'e se stabilise entre $0{,}84$ et $0{,}99$ million de BRL par mois de janvier \`a ao\^ut 2018.
+
+\section{Logistique et satisfaction}
+Le taux de retard global est de $6{,}77\,\%$, mais il varie fortement selon la r\'egion de livraison (tableau~\ref{tab:logi}) : le Nordeste cumule le taux de retard le plus \'elev\'e ($12{,}7\,\%$) et un d\'elai moyen proche de vingt jours, tandis que le Norte a le d\'elai le plus long.
+
+\begin{table}[H]
+\centering
+\caption{Poids, d\'elais et retards par r\'egion du client (moyennes par commande)}\label{tab:logi}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\textbf{R\'egion} & \textbf{CA (BRL)} & \textbf{Part du CA} & \textbf{D\'elai moyen (jours)} & \textbf{Taux de retard}\\
+\midrule
+Sudeste & 8\,822\,531 & 65,4\,\% & 10,7 & 6,1\,\%\\
+Sul & 1\,938\,021 & 14,4\,\% & 14,0 & 5,9\,\%\\
+Nordeste & 1\,538\,209 & 11,4\,\% & 19,9 & 12,7\,\%\\
+Centro-Oeste & 861\,825 & 6,4\,\% & 15,0 & 6,5\,\%\\
+Norte & 333\,814 & 2,5\,\% & 22,5 & 8,6\,\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le retard de livraison d\'egrade nettement la satisfaction : la note moyenne est de $4{,}29$ pour les commandes livr\'ees \`a l'heure ou en avance, contre $2{,}27$ pour les commandes en retard. L'effet augmente avec l'ampleur du retard (tableau~\ref{tab:retardnote}).
+
+\begin{table}[H]
+\centering
+\caption{Note moyenne selon l'\'ecart entre date de livraison et date estim\'ee}\label{tab:retardnote}
+\small
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{\'Ecart \`a la date estim\'ee} & \textbf{Note moyenne} & \textbf{Commandes not\'ees}\\
+\midrule
+En avance & 4,29 & 88\,163\\
+Jour pr\'evu & 4,03 & 1\,280\\
+1 \`a 3 jours de retard & 3,29 & 1\,852\\
+4 \`a 7 jours de retard & 2,10 & 1\,748\\
+Plus de 7 jours de retard & 1,70 & 2\,781\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Les pics de retard co\"incident avec les creux de satisfaction.} Le taux de retard atteint $12{,}4\,\%$ en novembre 2017 (mois du Black Friday) et $19{,}0\,\%$ en mars 2018, contre environ $3\,\%$ les mois calmes de 2017. Aux m\^emes dates, la note moyenne mensuelle tombe \`a $3{,}95$ et $3{,}76$, alors qu'elle d\'epasse $4{,}2$ le reste du temps. Les commandes pass\'ees un jour f\'eri\'e ou lors d'un \'ev\'enement commercial sont plus souvent en retard ($9{,}9\,\%$ contre $6{,}6\,\%$ pour un jour normal). Les \'etats les plus touch\'es sont Alagoas ($21{,}4\,\%$), Maranh\~ao ($17{,}4\,\%$), Sergipe ($15{,}2\,\%$), Piau\'i ($13{,}9\,\%$) et Cear\'a ($13{,}8\,\%$), tous dans le Nordeste.
+
+\section{Paiement et panier}
+Le panier moyen augmente avec le nombre d'\'ech\'eances (tableau~\ref{tab:panier}) : il est de $100{,}2$ BRL pour un paiement comptant et de $301{,}2$ BRL pour 7 \`a 10 \'ech\'eances. Par mode de paiement, la carte de cr\'edit a le panier le plus \'elev\'e ($143{,}7$ BRL), devant le boleto ($121{,}7$), la carte de d\'ebit ($119{,}6$) et le voucher ($94{,}9$). Cette relation est une \textbf{corr\'elation} : les achats co\^uteux sont plus souvent pay\'es en plusieurs fois, et nos donn\'ees ne permettent pas d'affirmer que l'\'echelonnement \textit{provoque} un panier plus \'elev\'e.
+
+\begin{table}[H]
+\centering
+\caption{Panier moyen par tranche d'\'ech\'eances}\label{tab:panier}
+\small
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{\'Ech\'eances} & \textbf{Panier moyen (BRL)} & \textbf{Commandes}\\
+\midrule
+1 fois & 100,2 & 47\,613\\
+2 \`a 3 fois & 114,3 & 22\,549\\
+4 \`a 6 fois & 157,4 & 16\,021\\
+7 \`a 10 fois & 301,2 & 11\,679\\
+Plus de 10 fois & 323,1 & 336\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fid\'elisation et vendeurs}
+Seuls $3{,}04\,\%$ des clients ont pass\'e plus d'une commande : la plateforme vit surtout d'acheteurs ponctuels. C\^ot\'e vendeurs, les ventes sont peu concentr\'ees (les dix premiers r\'ealisent $13{,}2\,\%$ du chiffre d'affaires sur plus de $3\,000$ vendeurs actifs), ce qui limite le risque de d\'ependance. Neuf des dix premiers vendeurs sont situ\'es dans l'\'etat de S\~ao Paulo. Ensemble, ils totalisent $1\,781\,770$ BRL, avec une note moyenne de $4{,}04$ et un taux de retard de $7{,}76\,\%$, sup\'erieur \`a la moyenne de la plateforme ($6{,}77\,\%$). Parmi eux, trois ont une note inf\'erieure \`a $4$ (jusqu'\`a $3{,}49$) et quatre un taux de retard sup\'erieur \`a $9\,\%$ : \`a volume \'egal, les plus gros vendeurs m\'eritent donc un suivi de leur qualit\'e de service.
+
+\section{Recommandations pour la direction}
+\begin{enumerate}
+  \item \textbf{R\'eduire les retards sur le Nordeste et le Norte.} Ce sont les zones aux d\'elais les plus longs et, pour le Nordeste, aux retards les plus fr\'equents : s'appuyer sur des transporteurs r\'egionaux, rapprocher les stocks et revoir les dates de livraison annonc\'ees.
+  \item \textbf{Fixer des dates de livraison plus r\'ealistes et communiquer en cas de retard.} La note s'effondre au-del\`a de quelques jours de retard (1,70 apr\`es plus de 7 jours) : une date annonc\'ee prudente et un message proactif limitent la d\'eception.
+  \item \textbf{Mettre en place un tableau de suivi des vendeurs.} Alerter sur les vendeurs cumulant retards et notes basses, avec un seuil minimal de commandes pour \'eviter les faux positifs.
+  \item \textbf{Pr\'eparer le Black Friday.} Une seule journ\'ee pèse environ neuf fois une journ\'ee moyenne : anticiper stocks, capacit\'e logistique et service client.
+  \item \textbf{Fid\'eliser.} Avec $3{,}04\,\%$ de clients r\'ecurrents, un programme de fid\'elit\'e et des relances apr\`es achat constituent un levier de croissance peu exploit\'e.
+  \item \textbf{Proposer l'\'echelonnement sur les articles de forte valeur.} Les paniers \'elev\'es s'accompagnent d'un paiement en plusieurs fois ; il convient de tester l'effet de cette option plut\^ot que de supposer qu'elle augmente la valeur du panier.
+  \item \textbf{D\'evelopper les r\'egions sous-repr\'esent\'ees} (Nordeste, Centro-Oeste, Norte), \`a condition d'avoir r\'esolu en parall\`ele les probl\`emes de logistique.
+\end{enumerate}
+
+% =====================================================================
+%  9. LIMITES
+% =====================================================================
+\chapter{Limites et pistes d'am\'elioration}
+
+\section{Limites de la solution}
+\begin{itemize}
+  \item \textbf{P\'eriode et compl\'etude.} Les donn\'ees couvrent 2016--2018 ; 2016 est tr\`es partielle et septembre 2018 tronqu\'e. Les conclusions ne refl\`etent pas n\'ecessairement la situation actuelle de la plateforme.
+  \item \textbf{Pas de co\^uts ni de marges.} Nous mesurons le chiffre d'affaires, pas la rentabilit\'e.
+  \item \textbf{Corr\'elations.} Le lien entre retard et note est net, mais d'autres facteurs (qualit\'e du produit, attentes) peuvent intervenir ; il en va de m\^eme pour la relation entre \'echelonnement et panier.
+  \item \textbf{Choix de mod\'elisation.} Un seul avis (le plus r\'ecent) et un seul mode de paiement (le principal) sont retenus par commande ; les mesures de niveau commande sont r\'ep\'et\'ees sur chaque article de la table de faits.
+  \item \textbf{G\'eolocalisation approch\'ee.} Les coordonn\'ees sont des moyennes par pr\'efixe de code postal.
+  \item \textbf{Enrichissement manuel.} Le seed des jours f\'eri\'es et \'ev\'enements a \'et\'e saisi \`a la main ; il est document\'e mais n'est pas issu d'une source de donn\'ees t\'el\'echargeable.
+  \item \textbf{Donn\'ees statiques.} Le pipeline est ex\'ecut\'e \`a la demande ; il n'y a pas de rafra\^ichissement automatique.
+\end{itemize}
+
+\section{Pistes d'am\'elioration}
+\begin{itemize}
+  \item \textbf{Automatiser et surveiller le pipeline :} orchestration (par exemple Airflow ou un ordonnanceur), mod\`eles incr\'ementaux et tests de fra\^icheur des donn\'ees.
+  \item \textbf{Enrichir avec d'autres sources :} population et PIB par \'etat, m\'et\'eo, jours f\'eri\'es r\'egionaux, pour mieux expliquer les d\'elais et les ventes.
+  \item \textbf{Mod\`ele pr\'edictif :} pr\'edire le risque de retard d'une commande (apprentissage automatique) afin d'agir avant la livraison.
+  \item \textbf{Analyse des commentaires clients :} traitement automatique du langage sur les avis (en portugais) pour identifier les causes d'insatisfaction.
+  \item \textbf{Analyse de la fid\'elit\'e :} cohortes de clients et d\'etection du risque d'attrition.
+\end{itemize}
+
+% =====================================================================
+%  10. ORGANISATION
+% =====================================================================
+\chapter{Organisation du travail}
+
+\section{Contributions individuelles}
+Le travail a \'et\'e r\'eparti entre les deux membres de l'\'equipe, avec une relecture crois\'ee via des \textit{pull requests} sur GitHub. Chaque membre peut r\'epondre sur l'ensemble du projet.
+
+\begin{table}[H]
+\centering
+\caption{R\'epartition des contributions}\label{tab:contrib}
+\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+\textbf{Membre} & \textbf{Contribution}\\
+\midrule
+Asmae AIT BILFAKIH & Pipeline de donn\'ees : installation et chargement (\code{load_raw.py}), mod\`eles staging (\code{stg_customers}, \code{stg_sellers}, \code{stg_products}, \code{stg_geolocation}), seed \'etat $\rightarrow$ r\'egion (IBGE), \code{int_order_reviews}, table de faits \code{fact_order_items}, \code{dim_customer}, \code{dim_seller}, test m\'etier, documentation dbt (lineage), connexion DuckDB et requ\^etes SQL des KPI, mise \`a jour du README, \textbf{construction du tableau de bord Power BI} (mod\`ele, mesures DAX, pages ventes, logistique, satisfaction et vendeurs).\\
+Asma AZIZI & Mod\'elisation : mod\`eles staging (\code{stg_order_items}, \code{stg_order_payments}, \code{stg_order_reviews}, \code{stg_product_category_translation}), seed des jours f\'eri\'es et \'ev\'enements commerciaux, \code{int_order_payments}, \code{dim_date}, \code{dim_product}, \code{dim_payment_type}, tests \code{relationships}, document du livrable~2 (KPI et sch\'ema en \'etoile), export aplati des donn\'ees du tableau de bord (\code{dashboard_data}), contr\^ole des chiffres cl\'es sur DuckDB, r\'edaction du rapport.\\
+Ensemble & Cadrage et choix de l'outil de restitution, parcours narratif du tableau de bord, support de pr\'esentation, soutenance.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{D\'eclaration d'usage de l'IA g\'en\'erative}
+Des outils d'IA g\'en\'erative (Claude, d'Anthropic) ont \'et\'e utilis\'es comme aide \`a l'installation, \`a la conception (KPI, sch\'ema en \'etoile), \`a l'\'ecriture et \`a la correction de mod\`eles dbt, de tests et de requ\^etes SQL, \`a la construction du tableau de bord (mesures DAX, choix des visuels) et \`a la r\'edaction du rapport. Chaque \'el\'ement livr\'e est compris et peut \^etre expliqu\'e par les deux membres de l'\'equipe.
+
+% =====================================================================
+%  CONCLUSION
+% =====================================================================
+\chapter*{Conclusion}
+\addcontentsline{toc}{chapter}{Conclusion}
+
+Ce projet nous a permis de construire, de bout en bout, une solution BI reproductible : chargement de donn\'ees brutes dans DuckDB, transformation en couches avec dbt, sch\'ema en \'etoile test\'e et document\'e, puis tableau de bord Power BI organis\'e en parcours narratif. Les r\'esultats r\'epondent \`a la probl\'ematique de d\'epart : la direction dispose d'indicateurs pour piloter ses ventes, sa logistique et la satisfaction de ses clients.
+
+Le principal enseignement m\'etier est que \textbf{la logistique conditionne la satisfaction} : les retards, concentr\'es dans le Nord et le Nord-Est, font chuter les notes. Sur le plan m\'ethodologique, le projet montre l'int\'er\^et d'une approche ELT test\'ee et document\'ee : chaque chiffre du tableau de bord peut \^etre retrac\'e jusqu'\`a la donn\'ee source. Les limites identifi\'ees (p\'eriode, absence de marges, corr\'elations) ouvrent la voie \`a des am\'eliorations, notamment un mod\`ele pr\'edictif des retards.
+
+% =====================================================================
+%  REFERENCES
+% =====================================================================
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{R\'ef\'erences}
+\bibitem{olist} Olist, \textit{Brazilian E-Commerce Public Dataset by Olist}, Kaggle, licence CC BY-NC-SA 4.0. \url{https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce}
+\bibitem{dbt} dbt Labs, \textit{dbt documentation}. \url{https://docs.getdbt.com}
+\bibitem{duckdb} DuckDB, \textit{DuckDB documentation}. \url{https://duckdb.org/docs/}
+\bibitem{ibge} IBGE, \textit{Divis\~oes regionais do Brasil}. \url{https://www.ibge.gov.br/geociencias/cartas-e-mapas/redes-geograficas/15778-divisoes-regionais-do-brasil.html}
+\bibitem{pbi} Microsoft, \textit{Documentation Power BI}. \url{https://learn.microsoft.com/fr-fr/power-bi/}
+\bibitem{kimball} R.\ Kimball et M.\ Ross, \textit{The Data Warehouse Toolkit}, 3\textsuperscript{e} \'edition, Wiley, 2013.
+\bibitem{depot} A.\ Azizi et A.\ Ait Bilfakih, \textit{olist-bi-dbt}, d\'ep\^ot GitHub du projet. \url{https://github.com/asmaazizi05/olist-bi-dbt}
+\end{thebibliography}
+
+% =====================================================================
+%  ANNEXES
+% =====================================================================
+\appendix
+
+\chapter{Reproduction du projet}\label{app:repro}
+\begin{lstlisting}[language=bash]
+# 1. Recuperer le depot et placer les 9 CSV Olist dans data/
+git clone https://github.com/asmaazizi05/olist-bi-dbt.git
+cd olist-bi-dbt
+mkdir -p data          # copier les 9 fichiers .csv ici
+
+# 2. Environnement Python et installation de dbt
+python3 -m venv .venv
+source .venv/bin/activate
+pip install dbt-core dbt-duckdb
+
+# 3. Chargement des CSV bruts dans DuckDB (E et L)
+python load_raw.py
+
+# 4. Transformation avec dbt (T) : seeds, modeles et tests
+cd olist_dbt
+dbt debug --profiles-dir .
+dbt build --profiles-dir .
+
+# 5. Documentation et lineage
+dbt docs generate --profiles-dir .
+dbt docs serve --profiles-dir .
+
+# 6. Calcul des KPI et export pour Power BI (depuis la racine)
+cd ..
+python run_kpis.py
+python export_powerbi.py
+\end{lstlisting}
+
+\chapter{Extrait de la table de faits}
+\begin{lstlisting}[language=SQL]
+-- fact_order_items : grain = un article d'une commande
+with items as (select * from {{ ref('stg_order_items') }}),
+orders as (
+    select * from {{ ref('stg_orders') }}
+    where order_status not in ('canceled', 'unavailable')
+),
+reviews  as (select * from {{ ref('int_order_reviews') }}),
+payments as (select * from {{ ref('int_order_payments') }})
+
+select
+    i.order_id, i.order_item_id,
+    o.customer_id, i.seller_id, i.product_id,
+    cast(o.purchased_at as date)  as purchase_date_key,
+    cast(o.delivered_at as date)  as delivered_date_key,
+    p.main_payment_type           as payment_type,
+    i.price, i.freight_value,
+    i.price + i.freight_value     as item_total,
+    date_diff('day', cast(o.purchased_at as date),
+                     cast(o.delivered_at as date))          as delivery_days,
+    date_diff('day', cast(o.estimated_delivery_at as date),
+                     cast(o.delivered_at as date))          as delay_days,
+    r.review_score,
+    p.payment_installments
+from items i
+join orders o on i.order_id = o.order_id
+left join reviews  r on i.order_id = r.order_id
+left join payments p on i.order_id = p.order_id
+\end{lstlisting}
+
+\chapter{Mesures DAX principales}\label{app:dax}
+\begin{lstlisting}
+Revenue   = SUM ( fact_order_items[price] )
+Nb Orders = DISTINCTCOUNT ( fact_order_items[order_id] )
+Avg Basket = DIVIDE ( [Revenue], [Nb Orders] )
+
+Delivered Orders =
+CALCULATE (
+    DISTINCTCOUNT ( fact_order_items[order_id] ),
+    NOT ISBLANK ( fact_order_items[delivered_date_key] )
+)
+Late Orders =
+CALCULATE (
+    DISTINCTCOUNT ( fact_order_items[order_id] ),
+    fact_order_items[is_late] = TRUE ()
+)
+Late Rate = DIVIDE ( [Late Orders], [Delivered Orders] )
+
+Avg Review Score =
+AVERAGEX (
+    VALUES ( fact_order_items[order_id] ),
+    CALCULATE ( MAX ( fact_order_items[review_score] ) )
+)
+
+Top10 Seller Share =
+DIVIDE (
+    SUMX ( TOPN ( 10, ALL ( dim_seller[seller_id] ), [Revenue] ), [Revenue] ),
+    CALCULATE ( [Revenue], ALL ( dim_seller ) )
+)
+\end{lstlisting}
+
+\chapter{Captures compl\'ementaires}
+Cette annexe peut accueillir d'autres captures utiles pour la soutenance (d\'ep\^ot GitHub, documentation dbt, etc.). Dupliquez la commande \code{\textbackslash figimg} et changez le nom du fichier.
+
+\figimg[7cm]{github_depot.png}{Page du d\'ep\^ot GitHub du projet}{fig:github}{Capture du d\'ep\^ot \code{olist-bi-dbt} (facultatif).}
+\figimg[7cm]{dbt_docs.png}{Site de documentation g\'en\'er\'e par dbt docs}{fig:dbtdocs}{Capture d'une page de \code{dbt docs}.}
+
+\end{document}
